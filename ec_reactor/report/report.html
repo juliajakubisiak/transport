@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Membrane-less Electrochemical Reactor Design Report</title>
+  <style>
+    @page { margin: 1in; }
+    body {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12pt;
+      line-height: 2.0;
+      margin: 0;
+      color: #000;
+    }
+    .page { padding: 1in; }
+    .pagebreak { break-before: page; page-break-before: always; }
+    h1, h2, h3 { font-weight: bold; margin: 0 0 0.25em 0; }
+    h1 { font-size: 14pt; text-align: center; }
+    h2 { font-size: 12pt; margin-top: 1.0em; }
+    h3 { font-size: 12pt; margin-top: 0.75em; }
+    p { margin: 0 0 0.75em 0; }
+    .small { font-size: 10pt; line-height: 1.4; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5em 0 1.0em 0; }
+    th, td { border: 1px solid #000; padding: 6px 8px; vertical-align: top; }
+    th { text-align: left; }
+    figure { margin: 0.75em 0 1.0em 0; }
+    figcaption { font-size: 10pt; line-height: 1.3; }
+    img { max-width: 100%; height: auto; border: 1px solid #000; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      border: 1px solid #000;
+      padding: 10px;
+      margin: 0.5em 0 1.0em 0;
+    }
+    .eq { font-style: italic; }
+  </style>
+</head>
+<body>
+
+<div class="page">
+  <h1>Design and Optimization of a Membrane-less Electrochemical Reactor for CO and Cl<sub>2</sub> Co-Production</h1>
+
+  <h2>Abstract</h2>
+  <p>
+    A 2D steady advectiondiffusion model was built for a rectangular membrane-less electrochemical reactor with parabolic laminar flow.
+    Faradaic flux boundary conditions represent anodic Cl<sub>2</sub> evolution at the top wall and cathodic CO formation with stoichiometric CO<sub>2</sub> consumption at the bottom wall.
+    Product collection is modeled by splitting the outlet into a top (Cl<sub>2</sub>-rich) and bottom (CO-rich) stream and computing velocity-weighted outlet molar flows.
+    A feasible base case was established and then used for one-at-a-time parametric sweeps.
+    A constrained random search identified an improved design that increased the CO/Cl<sub>2</sub> production rate from 3.32×10<sup>6</sup> to 1.87×10<sup>5</sup> mol/(m·s) while maintaining >99.8% collection efficiency for each product and nonnegative concentrations.
+  </p>
+
+  <h2>Model Description</h2>
+
+  <p><b>Geometry and flow.</b> The model domain is the 2D rectangular section (length <span class="eq">L</span>, height <span class="eq">H</span>) upstream of the outlet bifurcation. The axial velocity profile is</p>
+  <p class="eq">
+    v<sub>x</sub>(y) = v<sub>max</sub>(1  (2y/H)<sup>2</sup>),  y  [H/2, H/2]
+  </p>
+  <p>where the areal flowrate (per unit depth) is <span class="eq">v = + v<sub>x</sub>(y) dy = (2/3)v<sub>max</sub>H</span>.</p>
+
+  <p><b>Species transport.</b> For dilute species (CO<sub>2</sub>, CO, Cl<sub>2</sub>), steady 2D advectiondiffusion is modeled by the standard equation</p>
+  <p class="eq">
+    D<sub>i</sub>(²C<sub>i</sub>/x² + ²C<sub>i</sub>/y²)  v<sub>x</sub>(y)·C<sub>i</sub>/x = 0
+  </p>
+  <p>
+    with diffusion coefficients (in water):
+    D<sub>Cl2</sub>=1.2×10<sup>9</sup>, D<sub>CO</sub>=2.0×10<sup>9</sup>, D<sub>CO2</sub>=2.0×10<sup>9</sup> m²/s.
+    Inlet concentrations are C<sub>CO2,in</sub>=0.03 mol/L (30 mol/m³) and C<sub>CO,in</sub>=C<sub>Cl2,in</sub>=0.
+    Transport of Cl<sup></sup> is neglected per problem statement.
+  </p>
+
+  <p><b>Electrode boundary conditions and Faradays law.</b> The imposed current density <span class="eq">j</span> sets the molar flux</p>
+  <p class="eq">N = j/(nF),  (F=96485 C/mol, n=2)</p>
+  <p>
+    At the top wall (anode), Cl<sub>2</sub> is generated with inward flux N.
+    At the bottom wall (cathode), CO is generated with inward flux N and CO<sub>2</sub> is consumed with inward flux N (1:1 stoichiometry).
+    The inlet is Dirichlet (fixed concentrations); the outlet uses C/x=0.
+  </p>
+
+  <p><b>Constraints.</b> Designs were required to satisfy</p>
+  <p class="eq">L &lt; 1 m,  H &lt; 1 mm,  Re = Á v L/(H ¼) &lt; 1000,  h<sub>1</sub>,h<sub>2</sub> &gt; 10 ¼m</p>
+  <p>
+    with water properties Á=1000 kg/m³ and ¼=10<sup>3</sup> Pa·s.
+    Product collection constraints require at least 95% of Cl<sub>2</sub> collected in the top stream and 95% of CO collected in the bottom stream.
+  </p>
+
+  <p><b>Collection efficiency metric.</b> At the outlet plane x=L, the molar flow per unit depth is computed as
+    <span class="eq">n<sub>i</sub> = + v<sub>x</sub>(y) C<sub>i</sub>(L,y) dy</span>.
+    The split between top and bottom collection channels is defined by h<sub>1</sub> (top height) and h<sub>2</sub>=Hh<sub>1</sub> (bottom height).
+    Efficiencies are ·<sub>Cl2</sub>=n<sub>Cl2,top</sub>/n<sub>Cl2,total</sub> and ·<sub>CO</sub>=n<sub>CO,bottom</sub>/n<sub>CO,total</sub>.
+  </p>
+</div>
+
+<div class="pagebreak"></div>
+<div class="page">
+  <h2>Results and Discussion</h2>
+
+  <h3>Base Case</h3>
+  <table>
+    <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+    <tr><td>L</td><td>0.020 m</td><td>&lt; 1 m</td></tr>
+    <tr><td>H</td><td>0.950 mm</td><td>&lt; 1 mm</td></tr>
+    <tr><td>v (areal)</td><td>1.50×10<sup>6</sup> m²/s</td><td>Re = 31.6</td></tr>
+    <tr><td>j</td><td>32.0 A/m²</td><td>n=2</td></tr>
+    <tr><td>h<sub>1</sub> (top)</td><td>428.5 ¼m</td><td>Optimized split for separation</td></tr>
+    <tr><td>h<sub>2</sub> (bottom)</td><td>521.5 ¼m</td><td>&gt; 10 ¼m</td></tr>
+  </table>
+
+  <table>
+    <tr><th>Metric</th><th>Value</th></tr>
+    <tr><td>Production rate (CO and Cl<sub>2</sub>)</td><td>3.32×10<sup>6</sup> mol/(m·s)</td></tr>
+    <tr><td>CO collection efficiency</td><td>99.28%</td></tr>
+    <tr><td>Cl<sub>2</sub> collection efficiency</td><td>99.27%</td></tr>
+    <tr><td>Minimum CO<sub>2</sub> concentration in reactor</td><td>8.79 mol/m³</td></tr>
+    <tr><td>CO<sub>2</sub> utilization (production / inlet CO<sub>2</sub> molar flow)</td><td>7.37%</td></tr>
+  </table>
+
+  <figure>
+    <img src="figures/fields_base.png" alt="Base-case concentration fields" />
+    <figcaption>
+      Figure 1. Base-case 2D concentration profiles (Cl<sub>2</sub>, CO, CO<sub>2</sub>). Cl<sub>2</sub> is produced at the top wall and remains top-biased; CO is produced at the bottom wall and remains bottom-biased.
+      CO<sub>2</sub> is depleted near the cathode but remains nonnegative throughout the domain.
+    </figcaption>
+  </figure>
+
+  <h3>One-at-a-time Trends (relative to base case)</h3>
+
+  <figure>
+    <img src="figures/sweep_L.png" alt="Sweep in L" />
+    <figcaption>
+      Figure 2. Varying L (H, v, j fixed). Production increases linearly with L (Faradays law), but collection efficiency drops as residence time and cross-channel diffusion time increase, producing more crossover.
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="figures/sweep_H.png" alt="Sweep in H" />
+    <figcaption>
+      Figure 3. Varying H (L, v, j fixed). Larger H increases the diffusion distance between electrodes and improves separation (higher efficiencies) at fixed v and j.
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="figures/sweep_v_areal.png" alt="Sweep in v" />
+    <figcaption>
+      Figure 4. Varying v (L, H, j fixed). Increasing v decreases residence time, reducing transverse diffusion and crossover (higher efficiencies), while the Faradaic production rate remains fixed by j and L.
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="figures/sweep_j.png" alt="Sweep in j" />
+    <figcaption>
+      Figure 5. Varying j (L, H, v fixed). Production increases with j, but large j drives strong near-cathode CO<sub>2</sub> depletion and increases product accumulation, which can worsen crossover if diffusion has sufficient time.
+    </figcaption>
+  </figure>
+</div>
+
+<div class="pagebreak"></div>
+<div class="page">
+  <h2>Conclusions and Design Recommendation</h2>
+
+  <p>
+    Across the sweeps, the dominant performance tradeoff is between <b>production</b> (set by jL) and <b>separation</b> (limited by transverse diffusion during the residence time).
+    Designs with larger v and/or larger H reduce crossover by shortening residence time and increasing diffusion distance, respectively.
+    Increasing L or j increases production, but long residence times (large L, small v) and strong concentration gradients (large j) can violate the collection constraint or drive CO<sub>2</sub> locally toward zero.
+  </p>
+
+  <h3>Recommended optimized design (subject to stated constraints)</h3>
+  <table>
+    <tr><th>Parameter</th><th>Value</th></tr>
+    <tr><td>L</td><td>0.0593 m</td></tr>
+    <tr><td>H</td><td>0.7968 mm</td></tr>
+    <tr><td>v (areal)</td><td>7.77×10<sup>6</sup> m²/s</td></tr>
+    <tr><td>j</td><td>61.05 A/m²</td></tr>
+    <tr><td>h<sub>1</sub> (top)</td><td>359.6 ¼m</td></tr>
+    <tr><td>h<sub>2</sub> (bottom)</td><td>437.2 ¼m</td></tr>
+    <tr><td>Re</td><td>577.7</td></tr>
+  </table>
+
+  <table>
+    <tr><th>Metric</th><th>Value</th></tr>
+    <tr><td>Production rate (CO and Cl<sub>2</sub>)</td><td>1.87×10<sup>5</sup> mol/(m·s)</td></tr>
+    <tr><td>CO collection efficiency</td><td>99.84%</td></tr>
+    <tr><td>Cl<sub>2</sub> collection efficiency</td><td>99.84%</td></tr>
+    <tr><td>Minimum CO<sub>2</sub> concentration in reactor</td><td>0.307 mol/m³</td></tr>
+    <tr><td>CO<sub>2</sub> utilization</td><td>8.04%</td></tr>
+  </table>
+
+  <figure>
+    <img src="figures/fields_optimal.png" alt="Optimal concentration fields" />
+    <figcaption>
+      Figure 6. Optimal-design 2D concentration profiles (Cl<sub>2</sub>, CO, CO<sub>2</sub>). Increased flow and moderate j maintain strong product separation and prevent CO<sub>2</sub> from becoming negative anywhere in the reactor.
+    </figcaption>
+  </figure>
+
+  <p>
+    <b>Key recommendation:</b> operate near the upper end of H (while staying &lt; 1 mm) and choose v as high as allowed by Re &lt; 1000 to suppress crossover.
+    Increase j only up to the point that CO<sub>2</sub> remains positive everywhere, and choose the outlet split (h<sub>1</sub>/h<sub>2</sub>) based on the velocity-weighted outlet profiles to guarantee &gt;95% collection in both branches.
+  </p>
+
+  <p class="small">
+    <b>How to export to PDF:</b> Open this HTML in a browser and print to PDF. The CSS sets Times New Roman, 12 pt, double spacing, and 1 inch margins.
+    Appendices below are not intended to count toward the 5-page limit.
+  </p>
+</div>
+
+<div class="pagebreak"></div>
+<div class="page">
+  <h2>Appendix A: Code</h2>
+  <p class="small">The full source code used to generate all results and figures is included in the repository:</p>
+  <ul class="small">
+    <li><code>ec_reactor/model.py</code> (PDE solver + metrics)</li>
+    <li><code>ec_reactor/study.py</code> (base case, sweeps, optimization, figure generation)</li>
+  </ul>
+</div>
+
+</body>
+</html>
